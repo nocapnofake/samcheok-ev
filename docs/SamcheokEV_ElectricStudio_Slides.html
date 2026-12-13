@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SamcheokEV — 삼척 전기차 충전 인프라 현황 진단과 불편 제보 시스템 (1인 발표·시연용)</title>
+
+    <!-- Google Fonts: Manrope + Noto Sans KR + JetBrains Mono (Electric Studio Typography) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* ===========================================
+           CSS CUSTOM PROPERTIES (ELECTRIC STUDIO THEME)
+           Change these variables to re-skin the deck
+           =========================================== */
+        :root {
+            --stage-bg: #07090f;
+            --slide-bg: #ffffff;
+            --bg-dark: #0a0d14;
+            --bg-navy: #111c3d;
+            --bg-surface: #f8fafc;
+            --accent-blue: #4361ee;
+            --accent-blue-soft: #eef2ff;
+            --accent-cyan: #38bdf8;
+            --text-dark: #0a0a0a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+            --text-light: #ffffff;
+            --text-light-sub: #cbd5e1;
+            --border-light: #e2e8f0;
+            --border-dark: rgba(255, 255, 255, 0.16);
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warn: #d97706;
+            --warn-bg: #fffbeb;
+            --ok: #16a34a;
+            --ok-bg: #f0fdf4;
+
+            --font-display: 'Manrope', 'Noto Sans KR', sans-serif;
+            --font-body: 'Manrope', 'Noto Sans KR', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --duration-normal: 0.55s;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* ===========================================
+           FIXED 16:9 STAGE: MANDATORY BASE STYLES
+           (Full contents of viewport-base.css)
+           =========================================== */
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #000);
+            font-family: var(--font-body);
+            color: var(--text-dark);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .deck-viewport {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #000);
+        }
+
+        .deck-stage {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            transform-origin: 0 0;
+            background: var(--slide-bg, #fff);
+            box-shadow: 0 32px 96px rgba(0, 0, 0, 0.65);
+        }
+
+        .slide {
+            position: absolute;
+            inset: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            display: block;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            background: var(--slide-bg, #fff);
+            transition: opacity 0.32s ease;
+        }
+
+        .slide.active,
+        .slide.visible {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 1;
+        }
+
+        img,
+        video,
+        canvas,
+        svg {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .deck-controls {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        @media print {
+            html,
+            body {
+                width: 1920px;
+                height: auto;
+                overflow: visible;
+                background: #fff;
+            }
+
+            .deck-viewport {
+                position: static;
+                overflow: visible;
+                background: #fff;
+            }
+
+            .deck-stage {
+                position: static;
+                width: auto;
+                height: auto;
+                transform: none !important;
+                background: none;
+                box-shadow: none;
+            }
+
+            .slide {
+                position: relative;
+                display: block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
+                width: 1920px;
+                height: 1080px;
+                break-after: page;
+                page-break-after: always;
+            }
+
+            .slide:last-child {
+                break-after: auto;
+                page-break-after: auto;
+            }
+
+            .deck-controls,
+            .progress-bar,
+            .edit-hotzone,
+            .edit-toggle,
+            .edit-banner,
+            .notes-drawer,
+            .overview-modal,
+            .bar-tooltip {
+                display: none !important;
+            }
+
+            .reveal {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+        }
+
+        /* ===========================================
+           ANIMATIONS (.visible .reveal STAGGER)
+           =========================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-out-expo);
+        }
+
+        .slide.visible .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .slide.visible .reveal.d1 { transition-delay: 0.06s; }
+        .slide.visible .reveal.d2 { transition-delay: 0.14s; }
+        .slide.visible .reveal.d3 { transition-delay: 0.22s; }
+        .slide.visible .reveal.d4 { transition-delay: 0.30s; }
+        .slide.visible .reveal.d5 { transition-delay: 0.38s; }
+
+        /* ===========================================
+           ELECTRIC STUDIO LAYOUT GRAMMAR
+           =========================================== */
+        .es-slide {
+            width: 1920px;
+            height: 1080px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: #ffffff;
+            color: var(--text-dark);
+        }
+
+        .es-slide::before {
+            content: "";
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 16px;
+            background: var(--accent-blue);
+            z-index: 5;
+        }
+
+        .es-slide.dark {
+            background: linear-gradient(135deg, #0a0d14 0%, #0f172a 55%, #162454 100%);
+            color: var(--text-light);
+        }
+
+        .es-header {
+            padding: 40px 84px 26px 96px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid var(--border-light);
+            flex-shrink: 0;
+        }
+
+        .es-slide.dark .es-header {
+            border-bottom-color: var(--border-dark);
+        }
+
+        .es-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-mono);
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 10px;
+        }
+
+        .es-slide.dark .es-kicker { color: var(--accent-cyan); }
+
+        .brand-dot {
+            width: 11px; height: 11px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            display: inline-block;
+        }
+
+        .es-slide.dark .brand-dot { background: var(--accent-cyan); }
+
+        .es-title {
+            font-size: 42px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.18;
+        }
+
+        .es-sub {
+            font-size: 19.5px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        .es-slide.dark .es-sub { color: #94a3b8; }
+
+        .es-tag {
+            padding: 10px 22px;
+            font-family: var(--font-mono);
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            background: var(--bg-dark);
+            color: #ffffff;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .es-slide.dark .es-tag {
+            background: var(--accent-blue);
+            color: #ffffff;
+        }
+
+        .es-body {
+            flex: 1;
+            padding: 34px 84px 28px 96px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            overflow: hidden;
+        }
+
+        .es-footer {
+            height: 54px;
+            padding: 0 84px 0 96px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border-light);
+            font-size: 15.5px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .es-slide.dark .es-footer {
+            border-top-color: var(--border-dark);
+            color: #94a3b8;
+        }
+
+        .es-page {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .es-slide.dark .es-page { color: var(--accent-cyan); }
+
+        /* ===========================================
+           SLIDE 1 & 10: ELECTRIC STUDIO SIGNATURE SPLIT
+           =========================================== */
+        .split-cover {
+            width: 1920px;
+            height: 1080px;
+            display: grid;
+            grid-template-rows: 580px 500px;
+            position: relative;
+        }
+
+        .split-cover::before {
+            content: "";
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 18px;
+            background: var(--accent-blue);
+            z-index: 5;
+        }
+
+        .cover-top {
+            background: #ffffff;
+            padding: 68px 104px 54px 112px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .cover-chrome {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--text-dark);
+        }
+
+        .cover-h1 {
+            font-size: 98px;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.0;
+            color: var(--text-dark);
+        }
+
+        .cover-h2 {
+            font-size: 38px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-top: 18px;
+            line-height: 1.32;
+        }
+
+        .cover-lead {
+            font-size: 20.5px;
+            color: var(--text-muted);
+            margin-top: 14px;
+            max-width: 1260px;
+        }
+
+        .cover-bottom {
+            background: linear-gradient(135deg, #0a0d14 0%, #111c3d 58%, #4361ee 155%);
+            color: #ffffff;
+            padding: 58px 104px 52px 112px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-top: 6px solid var(--accent-blue);
+            position: relative;
+        }
+
+        .cover-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 44px;
+        }
+
+        .cover-metric {
+            border-left: 3px solid rgba(255, 255, 255, 0.3);
+            padding-left: 26px;
+        }
+
+        .cover-metric-val {
+            font-size: 48px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+
+        .cover-metric-lbl {
+            font-size: 18px;
+            color: #cbd5e1;
+            margin-top: 8px;
+            line-height: 1.48;
+        }
+
+        .cover-bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.18);
+            padding-top: 24px;
+            font-size: 18.5px;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        /* ===========================================
+           GRIDS, PANELS, LISTS, BADGES
+           =========================================== */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; flex: 1; }
+        .grid-2-wide { display: grid; grid-template-columns: 1.32fr 1fr; gap: 28px; flex: 1; }
+        .grid-2-narrow { display: grid; grid-template-columns: 0.92fr 1.28fr; gap: 28px; flex: 1; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+        .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+
+        .panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 28px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .panel.white { background: #ffffff; }
+        .panel.accent-top { border-top: 5px solid var(--accent-blue); }
+        .panel.dark-panel {
+            background: var(--bg-dark);
+            color: #ffffff;
+            border-color: #1e293b;
+        }
+
+        .es-slide.dark .panel {
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid var(--border-dark);
+            color: #f8fafc;
+        }
+
+        .panel-hd {
+            font-size: 23px;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-hd::before {
+            content: "";
+            width: 6px; height: 24px;
+            background: var(--accent-blue);
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .panel-hd.danger::before { background: var(--danger); }
+        .panel-hd.warn::before { background: var(--warn); }
+        .panel-hd.ok::before { background: var(--ok); }
+        .es-slide.dark .panel-hd::before { background: var(--accent-cyan); }
+
+        ul.bullets {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        ul.bullets li {
+            position: relative;
+            padding-left: 22px;
+            font-size: 19.5px;
+            line-height: 1.54;
+            color: var(--text-body);
+        }
+
+        ul.bullets li::before {
+            content: "";
+            position: absolute;
+            left: 0; top: 12px;
+            width: 8px; height: 8px;
+            background: var(--accent-blue);
+        }
+
+        ul.bullets li strong { color: var(--text-dark); font-weight: 800; }
+        .es-slide.dark ul.bullets li,
+        .panel.dark-panel ul.bullets li { color: #cbd5e1; }
+        .es-slide.dark ul.bullets li strong,
+        .panel.dark-panel ul.bullets li strong { color: #ffffff; }
+        .es-slide.dark ul.bullets li::before,
+        .panel.dark-panel ul.bullets li::before { background: var(--accent-cyan); }
+
+        .code {
+            font-family: var(--font-mono);
+            font-size: 15.5px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 4px;
+            background: var(--accent-blue-soft);
+            color: var(--accent-blue);
+        }
+
+        .es-slide.dark .code,
+        .panel.dark-panel .code {
+            background: rgba(56, 189, 248, 0.16);
+            color: #7dd3fc;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-size: 14.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .b-blue { background: var(--accent-blue-soft); color: var(--accent-blue); }
+        .b-dark { background: var(--bg-dark); color: #ffffff; }
+        .b-danger { background: var(--danger-bg); color: var(--danger); }
+        .b-warn { background: var(--warn-bg); color: #b45309; }
+        .b-ok { background: var(--ok-bg); color: var(--ok); }
+
+        .callout {
+            border-radius: 10px;
+            padding: 18px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .callout.red { background: var(--danger-bg); border-left: 5px solid var(--danger); }
+        .callout.amber { background: var(--warn-bg); border-left: 5px solid var(--warn); }
+        .callout.blue { background: var(--accent-blue-soft); border-left: 5px solid var(--accent-blue); }
+        .callout.green { background: var(--ok-bg); border-left: 5px solid var(--ok); }
+
+        .demo-bridge {
+            background: var(--bg-dark);
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 18px 26px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 6px solid var(--accent-blue);
+            font-size: 18.5px;
+            flex-shrink: 0;
+        }
+
+        .demo-bridge strong { color: var(--accent-cyan); }
+
+        /* Architecture Simple Flow (Slide 4) */
+        .arch-flow {
+            display: grid;
+            grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr;
+            align-items: stretch;
+            gap: 0;
+        }
+
+        .arch-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--accent-cyan);
+        }
+
+        .arch-card {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 5px solid var(--accent-blue);
+            border-radius: 12px;
+            padding: 24px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .arch-card.cyan { border-top-color: var(--accent-cyan); }
+
+        /* ===========================================
+           LIVE DATA BAR CHART (SLIDE 7)
+           =========================================== */
+        .chart-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 36px 14px 6px 14px;
+        }
+
+        .avg-rule {
+            position: absolute;
+            left: 14px; right: 14px;
+            bottom: 145px;
+            border-top: 3px dashed var(--bg-dark);
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .avg-tag {
+            position: absolute;
+            left: 0; top: -34px;
+            background: var(--bg-dark);
+            color: #ffffff;
+            font-family: var(--font-mono);
+            font-size: 14.5px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 4px;
+        }
+
+        .bars-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 14px;
+            align-items: end;
+            height: 465px;
+            border-bottom: 2px solid #94a3b8;
+        }
+
+        .bar-item {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .bar-num {
+            font-family: var(--font-mono);
+            font-size: 15.5px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        .bar-body {
+            width: 100%;
+            border-radius: 6px 6px 0 0;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+            transition: transform 0.18s ease, filter 0.18s ease;
+        }
+
+        .bar-item:hover .bar-body {
+            transform: scaleY(1.03);
+            transform-origin: bottom;
+            filter: brightness(1.08);
+        }
+
+        .bar-fast-cap {
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.30);
+            border-top: 2px solid rgba(255, 255, 255, 0.72);
+        }
+
+        .bar-lbl {
+            margin-top: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-dark);
+            white-space: nowrap;
+        }
+
+        .bar-tooltip {
+            position: fixed;
+            display: none;
+            pointer-events: none;
+            z-index: 9999;
+            background: rgba(10, 13, 20, 0.96);
+            color: #ffffff;
+            border: 1px solid var(--accent-blue);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14.5px;
+            line-height: 1.5;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        /* ===========================================
+           PRESENTER CHROME & INLINE EDITING (OFFICIAL)
+           =========================================== */
+        .progress-bar {
+            position: fixed;
+            top: 0; left: 0;
+            height: 4px;
+            background: var(--accent-blue);
+            z-index: 10002;
+            transition: width 0.25s ease;
+        }
+
+        .edit-hotzone {
+            position: fixed;
+            top: 0; left: 0;
+            width: 84px; height: 84px;
+            z-index: 10000;
+            cursor: pointer;
+        }
+
+        .edit-toggle {
+            position: fixed;
+            top: 16px; left: 16px;
+            background: rgba(10, 13, 20, 0.9);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-size: 13.5px;
+            font-weight: 700;
+            font-family: var(--font-body);
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease, background 0.2s ease;
+            z-index: 10001;
+        }
+
+        .edit-toggle.show,
+        .edit-toggle.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .edit-toggle.active {
+            background: var(--accent-blue);
+            border-color: #93c5fd;
+        }
+
+        .edit-banner {
+            position: fixed;
+            top: 16px; left: 136px;
+            background: rgba(67, 97, 238, 0.95);
+            color: #ffffff;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            z-index: 10001;
+        }
+
+        .edit-banner.show { display: flex; }
+        .edit-banner button {
+            background: #ffffff; color: var(--accent-blue);
+            border: none; border-radius: 999px; padding: 4px 10px;
+            font-size: 12px; font-weight: 800; cursor: pointer;
+        }
+
+        body.editing-active [contenteditable="true"] {
+            outline: 2px dashed rgba(67, 97, 238, 0.75);
+            outline-offset: 2px;
+            border-radius: 4px;
+        }
+
+        .deck-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(10, 13, 20, 0.88);
+            backdrop-filter: blur(10px);
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            opacity: 0.35;
+            transition: opacity 0.22s ease;
+        }
+
+        .deck-controls:hover { opacity: 1; }
+
+        .deck-controls button,
+        .deck-controls select {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: var(--font-body);
+            cursor: pointer;
+        }
+
+        .deck-controls button:hover {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .deck-controls select option { background: var(--bg-dark); color: #ffffff; }
+
+        .notes-drawer {
+            position: fixed;
+            left: 50%; bottom: 76px;
+            transform: translateX(-50%);
+            width: min(1040px, 92vw);
+            max-height: 30vh;
+            overflow-y: auto;
+            background: rgba(10, 13, 20, 0.96);
+            color: #e2e8f0;
+            border: 1px solid var(--accent-blue);
+            border-radius: 14px;
+            padding: 18px 24px;
+            z-index: 1002;
+            display: none;
+            font-size: 15.5px;
+            line-height: 1.68;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        .notes-drawer.open { display: block; }
+        .notes-drawer h4 { color: var(--accent-cyan); font-size: 14px; margin-bottom: 8px; }
+
+        .overview-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1100;
+            background: rgba(7, 9, 15, 0.96);
+            padding: 36px 48px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .overview-modal.open { display: block; }
+        .ov-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 22px;
+        }
+        .ov-card {
+            background: #111827;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 18px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .ov-card:hover { transform: translateY(-2px); border-color: var(--accent-cyan); }
+        .ov-card.current { border-color: var(--accent-blue); background: #172554; }
+    </style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Inline Editor Controls (Official frontend-slides JS hover delay) -->
+<div class="edit-hotzone" title="클릭 또는 E 키로 텍스트 편집"></div>
+<button class="edit-toggle" id="editToggle" aria-label="편집 모드 전환">✏️ 편집 (E)</button>
+<div class="edit-banner" id="editBanner">
+    <span>인라인 편집 모드 (자동 저장)</span>
+    <button id="btnExportHtml">HTML 저장 (Ctrl+S)</button>
+    <button id="btnResetEdits">초기화</button>
+</div>
+
+<div class="bar-tooltip" id="barTooltip"></div>
+
+<div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+
+        <!-- ==================== SLIDE 01: COVER (ELECTRIC STUDIO SPLIT) ==================== -->
+        <section class="slide active visible" data-title="표지 — SamcheokEV"
+            data-notes="[1인 발표 · 약 20초] 안녕하세요. P3L 데이터베이스 팀 프로젝트 발표를 맡은 발표자입니다. 저희 팀이 개발한 'SamcheokEV: 삼척 전기차 충전 인프라 현황 진단과 불편 제보 시스템'을 소개하겠습니다. 오늘은 파악한 문제와 주제 선정 이유, 조원별 역할 분담, 전체 설계와 핵심 기능을 간결하게 짚어드린 뒤, 실제 구동 중인 웹 서비스를 직접 시연하면서 자세히 설명드리겠습니다.">
+            <div class="split-cover">
+                <div class="cover-top">
+                    <div class="cover-chrome reveal d1">
+                        <div><span class="brand-dot" style="margin-right:10px;"></span>P3L DATABASE · SPRING FRAMEWORK TEAM PROJECT</div>
+                        <div style="color:var(--accent-blue);">SAMCHEOK EV · LIVE DEMO EDITION</div>
+                    </div>
+                    <div>
+                        <h1 class="cover-h1 reveal d2">SamcheokEV</h1>
+                        <div class="cover-h2 reveal d3">삼척 전기차 충전 인프라 현황 진단과 불편 제보 시스템</div>
+                        <p class="cover-lead reveal d4">한국환경공단 EV Open API 실데이터 · Apache Commons Math 통계 진단 · Apache POI 4시트 엑셀 · 카카오맵 연동</p>
+                    </div>
+                </div>
+                <div class="cover-bottom">
+                    <div class="cover-metrics reveal d3">
+                        <div class="cover-metric">
+                            <div class="cover-metric-val">199개소 / 796대</div>
+                            <div class="cover-metric-lbl">환경부 EV Open API 삼척시 실시간 연동<br>(829건 수집 · 철거 33대 자동 정제)</div>
+                        </div>
+                        <div class="cover-metric">
+                            <div class="cover-metric-val">12개 읍·면·동</div>
+                            <div class="cover-metric-lbl">Commons Math Z-Score 부족 지역 판정<br>+ Apache POI 4시트 행정 리포트</div>
+                        </div>
+                        <div class="cover-metric">
+                            <div class="cover-metric-val">4인 팀 · 라이브 시연</div>
+                            <div class="cover-metric-lbl">핵심 설계는 간결하게 요약 후<br>실제 웹 서비스 시연으로 상세 설명</div>
+                        </div>
+                    </div>
+                    <div class="cover-bottom-bar reveal d4">
+                        <div><strong>진행 순서:</strong> 문제·선정 이유 → 조원 역할 분담 → 전체 설계·기능 요약 → <strong>직접 라이브 시연</strong> → Q&amp;A</div>
+                        <div style="font-family:var(--font-mono); color:var(--accent-cyan); font-weight:700;">01 / 10</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 02: PROBLEM & SELECTION REASON ==================== -->
+        <section class="slide" data-title="파악한 문제와 주제 선정 이유"
+            data-notes="[1인 발표 · 약 50초] 먼저 저희가 현장에서 파악한 문제와 이 주제를 선정한 이유입니다. 삼척시는 해안 관광지와 도심, 그리고 넓은 산간·내륙 지역이 혼재되어 있습니다. 전기차 이용이 늘고 있지만, 첫째 충전소가 어느 읍면동에 몰려 있고 어디가 비어 있는지 지역 격차를 한눈에 파악하기 어렵고, 둘째 기존 지도만으로는 고장·점검·충전 중 같은 실시간 상태 이력이 쌓이지 않아 충전 헛걸음이 발생합니다. 셋째, 고장이나 주차 방해 같은 현장 불편을 충전소와 연결해 제보하고 행정 보고서로 정리하는 통합 창구가 부족했습니다. 이 문제를 실제 한국환경공단 공공 Open API와 관계형 DB, 통계·엑셀 오픈소스로 해결할 수 있다고 판단해 삼척 전기차 충전 인프라 진단·제보 시스템을 주제로 선정했습니다.">
+            <div class="es-slide">
+                <header class="es-header">
+                    <div>
+                        <div class="es-kicker"><span class="brand-dot"></span>01 · PROBLEM &amp; WHY THIS TOPIC</div>
+                        <h2 class="es-title">파악한 지역 문제와 주제 선정 이유</h2>
+                        <p class="es-sub">삼척시 전기차 충전 인프라의 3가지 현장 불편을 공공 데이터 기반 웹 플랫폼으로 해결</p>
+                    </div>
+                    <div class="es-tag">PROBLEM &amp; GOAL</div>
+                </header>
+                <div class="es-body">
+                    <div class="grid-2">
+                        <div class="panel white reveal d1" style="justify-content:space-between;">
+                            <div class="panel-hd danger">현장에서 파악한 3가지 문제</div>
+                            <div class="callout red">
+                                <div style="font-size:21px; font-weight:800; color:var(--danger);">1. 도심 편중과 내륙 사각지대 불균형</div>
+                                <div style="font-size:17.5px; color:#334155; line-height:1.52;">도심(교동·남양동)과 산간·내륙 면(노곡·하장·미로·가곡) 간 충전기 격차가 크지만, 객관적 통계로 부족 지역을 판정하는 도구가 없음</div>
+                            </div>
+                            <div class="callout amber">
+                                <div style="font-size:21px; font-weight:800; color:#b45309;">2. 실시간 상태 및 반복 고장 이력 부재</div>
+                                <div style="font-size:17.5px; color:#334155; line-height:1.52;">단순 위치 정보만으로는 사용 가능·충전 중·통신이상·점검 여부를 파악하기 어렵고, 시점별 상태 이력이 누적되지 않음</div>
+                            </div>
+                            <div class="callout blue">
+                                <div style="font-size:21px; font-weight:800; color:var(--accent-blue);">3. 현장 불편 제보와 행정 관리의 단절</div>
+                                <div style="font-size:17.5px; color:#334155; line-height:1.52;">고장·요금·주차 방해 등 이용자 불편을 충전소와 연결해 접수·처리하고, 지자체 보고용 엑셀로 출력하는 흐름이 단절됨</div>
+                            </div>
+                        </div>
+
+                        <div class="panel dark-panel reveal d2" style="justify-content:space-between;">
+                            <div class="panel-hd" style="color:#ffffff;">주제 선정 이유 (Why SamcheokEV?)</div>
+                            <ul class="bullets" style="gap:24px;">
+                                <li><strong>실제 공공 Open API 활용 가능:</strong><br>가상 데이터가 아닌 <strong>한국환경공단 EV Open API</strong>(<span class="code">zcode=51, zscode=51230</span>)로 삼척시 실제 충전소 829건을 실시간 연동</li>
+                                <li><strong>관계형 DB 및 오픈소스 적용 최적성:</strong><br>읍면동–충전소–충전기–상태이력–불편제보로 이어지는 7개 테이블 정규화 구조와 <strong>Apache Commons Math · Apache POI</strong>가 자연스럽게 결합</li>
+                                <li><strong>시민·관광객 &amp; 지자체 양면 가치:</strong><br>이용자는 4조건 검색·카카오맵·불편 제보를, 관리자는 실시간 동기화·부족 지역 진단·엑셀 리포트를 한 화면에서 수행</li>
+                            </ul>
+                            <div style="background:rgba(67,97,238,0.28); border:1px solid rgba(147,197,253,0.45); border-radius:10px; padding:18px 22px; font-size:18px; color:#e2e8f0; line-height:1.5;">
+                                <strong style="color:#7dd3fc;">핵심 목표:</strong> 공공 API 현황 진단 + 시민 불편 제보를 하나의 시스템으로 통합
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="es-footer">
+                    <span>SamcheokEV — 파악한 문제와 프로젝트 주제 선정 배경</span>
+                    <span class="es-page">02 / 10</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 03: TEAM ROLES ==================== -->
+        <section class="slide" data-title="조원별 역할 분담 (4인 팀)"
+            data-notes="[1인 발표 · 약 35초] 다음은 4인 팀의 역할 분담입니다. 발표는 오늘 제가 대표로 전체를 진행하지만, 개발은 4개의 핵심 모듈로 나누어 병렬 협업했습니다. 팀원 A는 7개 테이블 DB 스키마 설계와 환경부 EV Open API 실시간 동기화·인증 보안 모듈을 담당했습니다. 팀원 B는 충전소 4조건 복합 검색과 상세보기 카카오맵 연동을 구현했습니다. 팀원 C는 Apache Commons Math 기반 지역별 통계 진단과 Apache POI 4시트 엑셀 리포트를 맡았고, 팀원 D는 불편 제보 CRUD·권한 제어와 JUnit 5 통합 테스트 검증을 담당했습니다.">
+            <div class="es-slide">
+                <header class="es-header">
+                    <div>
+                        <div class="es-kicker"><span class="brand-dot"></span>02 · TEAM ROLE DIVISION (4 MEMBERS)</div>
+                        <h2 class="es-title">조원별 역할 분담 및 모듈 책임 구조</h2>
+                        <p class="es-sub">DB·API / 검색·지도 / 통계·엑셀 / 제보·테스트 4개 핵심 영역으로 명확히 분업하여 협업 개발</p>
+                    </div>
+                    <div class="es-tag">4-MEMBER TEAM</div>
+                </header>
+                <div class="es-body">
+                    <div class="grid-4 reveal d1" style="flex:1;">
+                        <div class="panel white" style="border-top:6px solid var(--bg-dark); justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:14px;">
+                                <span class="badge b-dark" style="align-self:flex-start;">팀원 A · 팀장</span>
+                                <div style="font-size:24px; font-weight:800; line-height:1.3;">DB 설계 · API 동기화<br>인증/권한 보안</div>
+                                <ul class="bullets" style="font-size:17.5px; gap:12px;">
+                                    <li>Oracle/H2 7개 테이블 스키마·시드 설계</li>
+                                    <li>환경부 EV Open API 실시간 동기화 &amp; 정제</li>
+                                    <li>BCrypt 로그인 및 역할별(RBAC) 인터셉터</li>
+                                </ul>
+                            </div>
+                            <div style="border-top:1px solid var(--border-light); padding-top:14px; font-family:var(--font-mono); font-size:14.5px; color:var(--accent-blue); font-weight:700;">
+                                /auth · /sync<br>EvSyncService · AuthInterceptor
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="border-top:6px solid var(--accent-blue); justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:14px;">
+                                <span class="badge b-blue" style="align-self:flex-start;">팀원 B</span>
+                                <div style="font-size:24px; font-weight:800; line-height:1.3;">충전소 복합 검색<br>카카오맵 상세 화면</div>
+                                <ul class="bullets" style="font-size:17.5px; gap:12px;">
+                                    <li>읍면동·운영기관·급속/완속·제한 4조건 동적 검색</li>
+                                    <li>상세 진입 즉시 카카오맵 SDK v2 렌더링</li>
+                                    <li>충전기 실시간 상태·이력 타임라인 UI</li>
+                                </ul>
+                            </div>
+                            <div style="border-top:1px solid var(--border-light); padding-top:14px; font-family:var(--font-mono); font-size:14.5px; color:var(--accent-blue); font-weight:700;">
+                                /stations · /stations/{id}<br>StationDao · station-detail.jsp
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="border-top:6px solid #0284c7; justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:14px;">
+                                <span class="badge b-ok" style="align-self:flex-start; background:#e0f2fe; color:#0369a1;">팀원 C</span>
+                                <div style="font-size:24px; font-weight:800; line-height:1.3;">지역별 통계 진단<br>4시트 엑셀 리포트</div>
+                                <ul class="bullets" style="font-size:17.5px; gap:12px;">
+                                    <li>Commons Math 평균·표준편차·Z-Score 진단</li>
+                                    <li>고장-제보 단순선형회귀(r=0.908) 분석</li>
+                                    <li>Apache POI 4시트 .xlsx 다운로드 및 REST API</li>
+                                </ul>
+                            </div>
+                            <div style="border-top:1px solid var(--border-light); padding-top:14px; font-family:var(--font-mono); font-size:14.5px; color:#0369a1; font-weight:700;">
+                                /diagnosis · /excel · /api/*<br>EvDiagnosisService · POI
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="border-top:6px solid #d97706; justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:14px;">
+                                <span class="badge b-warn" style="align-self:flex-start;">팀원 D</span>
+                                <div style="font-size:24px; font-weight:800; line-height:1.3;">불편 제보 CRUD<br>통합 테스트 · 검증</div>
+                                <ul class="bullets" style="font-size:17.5px; gap:12px;">
+                                    <li>회원 제보 등록·본인 수정/삭제(타인 차단)</li>
+                                    <li>관리자 처리 상태 변경·답변 워크플로우</li>
+                                    <li>JUnit 5 + MockMvc 10종 테스트 및 오류 개선</li>
+                                </ul>
+                            </div>
+                            <div style="border-top:1px solid var(--border-light); padding-top:14px; font-family:var(--font-mono); font-size:14.5px; color:#b45309; font-weight:700;">
+                                /reports · /reports/{id}<br>ReportService · JUnit 10종
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel reveal d2" style="flex-direction:row; justify-content:space-between; align-items:center; padding:18px 28px; background:var(--accent-blue-soft); border-color:#c7d2fe;">
+                        <div style="font-size:18.5px; color:#1e293b;"><strong>공통 기술 스택:</strong> Java 17 · Spring Boot 3.5 (JSP/JSTL) · Oracle JDBC / H2(Oracle 호환) · Apache Commons Math · Apache POI · Kakao Map API v2</div>
+                        <div style="font-family:var(--font-mono); font-size:15px; font-weight:700; color:var(--accent-blue);">36 Java · 11 JSP · 7 Tables</div>
+                    </div>
+                </div>
+                <footer class="es-footer">
+                    <span>SamcheokEV — 4인 팀 역할 분담 (발표 및 시연은 1인 대표 진행)</span>
+                    <span class="es-page">03 / 10</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 04: OVERALL DESIGN (SUPER CONCISE) ==================== -->
+        <section class="slide" data-title="전체적인 시스템 설계 (요약)"
+            data-notes="[1인 발표 · 약 35초] 전체적인 시스템 설계는 핵심 구조만 간단히 말씀드리겠습니다. Spring Boot 기반의 표준 3계층 구조인 Controller, Service, DAO로 역할을 분리했습니다. 외부에서는 환경부 EV Open API로 실시간 충전소 데이터를 받아오고, 상세 화면에서는 카카오맵 SDK로 위치를 렌더링합니다. DB는 Oracle과 H2 Oracle 호환 모드를 모두 지원하며, 아래 보시는 것처럼 지역–충전소–충전기 기본 축을 중심으로 동기화 상태 이력 테이블과 회원·불편 제보 테이블까지 총 7개 테이블로 정규화했습니다.">
+            <div class="es-slide dark">
+                <header class="es-header">
+                    <div>
+                        <div class="es-kicker"><span class="brand-dot"></span>03 · OVERALL ARCHITECTURE &amp; DB DESIGN</div>
+                        <h2 class="es-title">전체적인 시스템 설계 — 3계층 구조와 핵심 DB 7테이블</h2>
+                        <p class="es-sub">Controller–Service–DAO 계층 분리 + 외부 API 2종 + 관계형 7테이블 구조 한눈에 보기</p>
+                    </div>
+                    <div class="es-tag">SIMPLE DESIGN</div>
+                </header>
+                <div class="es-body" style="justify-content:space-between;">
+                    <!-- Top: Super simple 4-step architecture flow -->
+                    <div class="arch-flow reveal d1">
+                        <div class="arch-card cyan">
+                            <span class="badge b-blue" style="align-self:flex-start; background:rgba(56,189,248,0.18); color:#7dd3fc;">EXTERNAL</span>
+                            <div style="font-size:23px; font-weight:800;">외부 API 연동</div>
+                            <ul class="bullets" style="font-size:17px; gap:10px;">
+                                <li><strong>환경부 EV Open API</strong><br>(삼척시 실시간 JSON)</li>
+                                <li><strong>카카오맵 JS SDK v2</strong><br>(상세 위치·스카이뷰)</li>
+                            </ul>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-card">
+                            <span class="badge b-blue" style="align-self:flex-start; background:rgba(67,97,238,0.3); color:#c7d2fe;">CONTROLLER</span>
+                            <div style="font-size:23px; font-weight:800;">웹 · REST · 보안</div>
+                            <ul class="bullets" style="font-size:17px; gap:10px;">
+                                <li><strong>JSP View 11종</strong> &amp; REST 4종</li>
+                                <li><strong>AuthInterceptor</strong><br>(세션·관리자 RBAC)</li>
+                            </ul>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-card cyan">
+                            <span class="badge b-blue" style="align-self:flex-start; background:rgba(56,189,248,0.18); color:#7dd3fc;">SERVICE</span>
+                            <div style="font-size:23px; font-weight:800;">핵심 비즈니스 로직</div>
+                            <ul class="bullets" style="font-size:17px; gap:10px;">
+                                <li>API 정제·이력 적재</li>
+                                <li><strong>Commons Math</strong> 통계</li>
+                                <li><strong>Apache POI</strong> 엑셀 생성</li>
+                            </ul>
+                        </div>
+                        <div class="arch-arrow">→</div>
+                        <div class="arch-card">
+                            <span class="badge b-blue" style="align-self:flex-start; background:rgba(67,97,238,0.3); color:#c7d2fe;">DAO / DB</span>
+                            <div style="font-size:23px; font-weight:800;">Oracle / H2 DB</div>
+                            <ul class="bullets" style="font-size:17px; gap:10px;">
+                                <li><strong>JdbcTemplate</strong> DAO 6종</li>
+                                <li>Oracle 실서버 + H2 즉시 실행 호환</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Bottom: 7-table DB structure summarized into 3 clean domain groups -->
+                    <div class="panel reveal d2" style="gap:20px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div class="panel-hd">핵심 DB 설계 — 7개 정규화 테이블 관계 요약</div>
+                            <span style="font-family:var(--font-mono); font-size:15px; color:#93c5fd;">PK · FK · CHECK · UNIQUE 무결성 보장</span>
+                        </div>
+                        <div class="grid-3">
+                            <div style="background:rgba(10,13,20,0.72); border:1px solid rgba(56,189,248,0.4); border-radius:10px; padding:20px 22px;">
+                                <div style="font-family:var(--font-mono); font-size:14px; color:var(--accent-cyan); font-weight:700; margin-bottom:8px;">① 인프라 마스터 (3테이블)</div>
+                                <div style="font-size:18.5px; font-weight:800; color:#ffffff; margin-bottom:8px;">REGIONS → STATIONS → CHARGERS</div>
+                                <div style="font-size:16px; color:#cbd5e1; line-height:1.5;">삼척 12개 읍면동 기준으로 충전소(주소·좌표·운영기관)와 소속 충전기(급속/완속·실시간 상태)를 1:N 계층 관리</div>
+                            </div>
+                            <div style="background:rgba(10,13,20,0.72); border:1px solid rgba(147,197,253,0.4); border-radius:10px; padding:20px 22px;">
+                                <div style="font-family:var(--font-mono); font-size:14px; color:#a5b4fc; font-weight:700; margin-bottom:8px;">② 동기화 · 상태 이력 (2테이블)</div>
+                                <div style="font-size:18.5px; font-weight:800; color:#ffffff; margin-bottom:8px;">SYNC_BATCHES → STATUS_HISTORY</div>
+                                <div style="font-size:16px; color:#cbd5e1; line-height:1.5;">관리자 동기화 실행 이력과 매 시점 충전기 상태(대기·충전중·고장·점검) 스냅샷을 누적 저장</div>
+                            </div>
+                            <div style="background:rgba(10,13,20,0.72); border:1px solid rgba(251,191,36,0.4); border-radius:10px; padding:20px 22px;">
+                                <div style="font-family:var(--font-mono); font-size:14px; color:#fcd34d; font-weight:700; margin-bottom:8px;">③ 회원 · 불편 제보 (2테이블)</div>
+                                <div style="font-size:18.5px; font-weight:800; color:#ffffff; margin-bottom:8px;">USERS → INCONVENIENCE_REPORTS</div>
+                                <div style="font-size:16px; color:#cbd5e1; line-height:1.5;">BCrypt 회원/관리자 계정과 충전소에 연계된 현장 불편 제보(4대 유형·3단계 처리 상태·관리자 답변) 관리</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="es-footer">
+                    <span>SamcheokEV — 전체 아키텍처 및 DB 설계 핵심 요약</span>
+                    <span class="es-page">04 / 10</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 05: FEATURES PART 1 (SIMPLE) ==================== -->
+        <section class="slide" data-title="설계한 핵심 기능 ① — 동기화 · 검색 · 카카오맵"
+            data-notes="[1인 발표 · 약 35초] 설계한 기능도 핵심만 두 장으로 간략히 설명드리고 바로 시연으로 보여드리겠습니다. 먼저 첫 번째는 관리자 원클릭 현황 동기화 기능입니다. 환경부 API에서 삼척시 데이터를 실시간으로 받아오되, 철거된 충전기는 자동 제외하고 도로명 주소에 동 이름이 빠진 경우 위·경도 최단거리로 읍면동을 매핑해 상태 이력을 쌓습니다. 두 번째는 충전소 4조건 복합 검색과 카카오맵 상세 화면입니다. 읍면동, 운영기관, 급속·완속, 이용 제한 조건을 조합해 검색하고, 상세보기를 누르면 별도 이동 없이 페이지 안에서 바로 카카오맵과 충전기 상태를 확인할 수 있습니다.">
+            <div class="es-slide">
+                <header class="es-header">
+                    <div>
+                        <div class="es-kicker"><span class="brand-dot"></span>04 · DESIGNED FEATURES (1/2)</div>
+                        <h2 class="es-title">설계한 핵심 기능 ① — 실시간 API 동기화 · 검색 · 카카오맵</h2>
+                        <p class="es-sub">세부 화면 동작은 이어지는 라이브 시연(STEP 1~2)에서 직접 보여드립니다</p>
+                    </div>
+                    <div class="es-tag">FEATURES 1/2</div>
+                </header>
+                <div class="es-body">
+                    <div class="grid-2">
+                        <div class="panel white accent-top reveal d1" style="justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:18px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span class="badge b-dark">FEATURE 01 · 관리자</span>
+                                    <span class="code">POST /sync/run</span>
+                                </div>
+                                <div style="font-size:30px; font-weight:800; letter-spacing:-0.02em;">공공 API 실시간 현황 동기화</div>
+                                <ul class="bullets">
+                                    <li><strong>원클릭 LIVE 수집:</strong> 환경부 EV Open API를 호출해 삼척시 충전소·충전기 최신 현황을 일괄 UPSERT</li>
+                                    <li><strong>자동 데이터 정제:</strong> 철거 충전기(<span class="code">delYn='Y'</span> 33대) 제외 및 주소+위·경도 <strong>3단계 읍면동 매핑</strong></li>
+                                    <li><strong>시점별 이력 누적:</strong> 매 동기화마다 충전기 상태 스냅샷을 저장해 반복 고장 추적 기반 마련</li>
+                                </ul>
+                            </div>
+                            <div class="callout blue" style="padding:14px 18px;">
+                                <div style="font-size:17px; font-weight:800; color:var(--accent-blue);">실측 결과: 829건 수집 → 유효 199개소 / 796대 적재</div>
+                            </div>
+                        </div>
+
+                        <div class="panel white accent-top reveal d2" style="justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:18px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span class="badge b-blue">FEATURE 02 · 전체 이용자</span>
+                                    <span class="code">GET /stations</span>
+                                </div>
+                                <div style="font-size:30px; font-weight:800; letter-spacing:-0.02em;">4조건 복합 검색 &amp; 카카오맵 상세</div>
+                                <ul class="bullets">
+                                    <li><strong>4조건 + 키워드 필터:</strong> 읍면동 · 운영기관 · 급속/완속 · 이용 제한 여부와 충전소명·주소를 자유롭게 조합 검색</li>
+                                    <li><strong>카카오맵 즉시 표시:</strong> 상세보기 진입 즉시 페이지 상단에 <strong>카카오맵 v2</strong> 마커·스카이뷰 렌더링</li>
+                                    <li><strong>현황·제보 원클릭 연계:</strong> 소속 충전기별 실시간 상태 뱃지, 동기화 이력, 해당 충전소 불편 제보 바로가기 제공</li>
+                                </ul>
+                            </div>
+                            <div class="callout green" style="padding:14px 18px;">
+                                <div style="font-size:17px; font-weight:800; color:var(--ok);">좌표 숫자 대신 직관적인 카카오맵으로 즉시 위치 파악</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="demo-bridge reveal d3">
+                        <div><strong>LIVE DEMO 예고 (STEP 1~2):</strong> 실제 동기화 버튼 실행 결과와 교동 급속 충전소 검색 → 카카오맵 상세 화면을 직접 시연합니다.</div>
+                        <span style="font-family:var(--font-mono); color:#93c5fd; font-weight:700;">/sync → /stations</span>
+                    </div>
+                </div>
+                <footer class="es-footer">
+                    <span>SamcheokEV — 핵심 기능 요약 ① (동기화 · 검색 · 카카오맵)</span>
+                    <span class="es-page">05 / 10</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 06: FEATURES PART 2 (SIMPLE) ==================== -->
+        <section class="slide" data-title="설계한 핵심 기능 ② — 통계 진단 · 엑셀 · 불편 제보"
+            data-notes="[1인 발표 · 약 35초] 나머지 세 가지 핵심 기능입니다. 셋째, Apache Commons Math를 적용해 12개 읍면동의 평균, 표준편차, Z-Score로 심각 부족과 평균 미만 지역을 자동 판정하고, 고장 충전기와 불편 제보 간 상관계수 r=0.908을 계산합니다. 넷째, Apache POI로 요약 KPI, 읍면동 진단표, 충전소 좌표, 제보 목록 4개 시트로 구성된 엑셀 보고서를 원클릭 출력합니다. 다섯째, 로그인한 회원이 충전소 불편을 제보하고 본인 글만 수정·삭제할 수 있으며, 관리자가 상태를 처리완료로 바꾸고 답변을 남기는 워크플로우를 구현했습니다.">
+            <div class="es-slide">
+                <header class="es-header">
+                    <div>
+                        <div class="es-kicker"><span class="brand-dot"></span>05 · DESIGNED FEATURES (2/2)</div>
+                        <h2 class="es-title">설계한 핵심 기능 ② — 통계 진단 · 엑셀 리포트 · 불편 제보</h2>
+                        <p class="es-sub">오픈소스 2종(Apache Commons Math · Apache POI) + 권한 분리 불편 제보 CRUD</p>
+                    </div>
+                    <div class="es-tag">FEATURES 2/2</div>
+                </header>
+                <div class="es-body">
+                    <div class="grid-3 reveal d1" style="flex:1;">
+                        <div class="panel white" style="border-top:6px solid var(--accent-blue); justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:16px;">
+                                <span class="badge b-blue" style="align-self:flex-start;">FEATURE 03 · Commons Math</span>
+                                <div style="font-size:26px; font-weight:800;">12개 읍면동 통계 진단</div>
+                                <ul class="bullets" style="font-size:18px; gap:14px;">
+                                    <li><strong>Z-Score 자동 판정:</strong> 평균(μ)·표준편차(σ)로 심각 부족·평균 미만·양호 분류</li>
+                                    <li><strong>상관·회귀 분석:</strong> 고장 충전기 vs 미처리 제보 상관계수 <strong>r = 0.908</strong> 산출</li>
+                                    <li><strong>운영기관 분포:</strong> 사업자별 충전기 점유율(%) 자동 집계</li>
+                                </ul>
+                            </div>
+                            <div style="font-family:var(--font-mono); font-size:14.5px; color:var(--accent-blue); font-weight:700; border-top:1px solid var(--border-light); padding-top:12px;">
+                                GET /diagnosis · /api/diagnosis
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="border-top:6px solid var(--ok); justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:16px;">
+                                <span class="badge b-ok" style="align-self:flex-start;">FEATURE 04 · Apache POI</span>
+                                <div style="font-size:26px; font-weight:800;">4시트 엑셀 리포트 (.xlsx)</div>
+                                <ul class="bullets" style="font-size:18px; gap:14px;">
+                                    <li><strong>Sheet 1:</strong> 종합 요약 KPI 및 Commons Math 통계치</li>
+                                    <li><strong>Sheet 2:</strong> 12개 읍면동 진단표 (부족 지역 <strong>색상 강조</strong>)</li>
+                                    <li><strong>Sheet 3~4:</strong> 전체 충전소 좌표 + 현장 불편 제보 목록</li>
+                                </ul>
+                            </div>
+                            <div style="font-family:var(--font-mono); font-size:14.5px; color:var(--ok); font-weight:700; border-top:1px solid var(--border-light); padding-top:12px;">
+                                GET /diagnosis/excel (원클릭 다운로드)
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="border-top:6px solid #d97706; justify-content:space-between;">
+                            <div style="display:flex; flex-direction:column; gap:16px;">
+                                <span class="badge b-warn" style="align-self:flex-start;">FEATURE 05 · RBAC CRUD</span>
+                                <div style="font-size:26px; font-weight:800;">불편 제보 &amp; 관리자 처리</div>
+                                <ul class="bullets" style="font-size:18px; gap:14px;">
+                                    <li><strong>회원 제보:</strong> 고장·요금·주차방해·시설 4대 유형 등록, <strong>본인 글만 수정·삭제</strong></li>
+                                    <li><strong>타인 차단:</strong> URL 조작 시 Service 계층에서 즉시 차단</li>
+                                    <li><strong>관리자 처리:</strong> 접수 → 조치중 → 처리완료 전환 및 답변 등록</li>
+                                </ul>
+                            </div>
+                            <div style="font-family:var(--font-mono); font-size:14.5px; color:#b45309; font-weight:700; border-top:1px solid var(--border-light); padding-top:12px;">
+                                /reports · /reports/{id}/status
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="demo-bridge reveal d2">
+                        <div><strong>LIVE DEMO 예고 (STEP 3~5):</strong> 지역 진단 화면, 다운로드한 엑셀 4시트 확인, 제보 등록·권한 차단·관리자 처리까지 직접 시연합니다.</div>
+                        <span style="font-family:var(--font-mono); color:#93c5fd; font-weight:700;">/diagnosis → /excel → /reports</span>
+                    </div>
+                </div>
+                <footer class="es-footer">
+                    <span>SamcheokEV — 핵심 기능 요약 ② (통계 진단 · 엑셀 · 불편 제보)</span>
+                    <span class="es-page">06 / 10</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 07: LIVE DATA CHART RESULT ==================== -->
+        <section class="slide" data-title="삼척시 LIVE 실데이터 진단 결과"
+            data-notes="[1인 발표 · 약 35초] 시연에 들어가기 전, 실제 삼척시 LIVE API 데이터를 동기화했을 때 나온 진단 결과만 한눈에 보여드리겠습니다. 12개 읍면동 평균은 68.67대, 표준편차는 74.95대로 지역 격차가 매우 큽니다. 오른쪽 교동 243대, 남양동 182대로 상위 2개 동이 전체의 절반 이상을 차지하는 반면, 왼쪽 노곡면 5대, 하장면 6대, 미로면·가곡면 각 10대는 심각 부족 등급으로 판정되어 최우선 확충이 필요한 지역임을 데이터로 확인할 수 있습니다.">
+            <div class="es-slide">
+                <header class="es-header">
+                    <div>
+                        <div class="es-kicker"><span class="brand-dot"></span>06 · REAL DATA RESULT PREVIEW</div>
+                        <h2 class="es-title">삼척시 LIVE API 실데이터 기반 12개 읍·면·동 진단 결과</h2>
+                        <p class="es-sub">실시간 동기화 총 824대 기준 · 평균 μ = 68.67대 · 표준편차 σ = 74.95대 (막대 호버로 상세 확인)</p>
+                    </div>
+                    <div class="es-tag">LIVE DATA</div>
+                </header>
+                <div class="es-body">
+                    <div class="grid-2-wide">
+                        <div class="panel white reveal d1">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <div class="panel-hd">12개 읍·면·동별 총 충전기 분포 (하단 밝은 영역: 급속)</div>
+                                <div style="display:flex; gap:8px;">
+                                    <span class="badge b-danger">심각 부족(4)</span>
+                                    <span class="badge b-warn">평균 미만(3)</span>
+                                    <span class="badge b-blue">양호(5)</span>
+                                </div>
+                            </div>
+                            <div class="chart-area">
+                                <div class="avg-rule"><span class="avg-tag">전체 평균 μ = 68.67대</span></div>
+                                <div class="bars-grid" id="liveChartBars"></div>
+                            </div>
+                        </div>
+
+                        <div class="panel white reveal d2" style="justify-content:space-between;">
+                            <div class="panel-hd">핵심 진단 인사이트</div>
+
+                            <div class="callout red">
+                                <div style="font-size:19px; font-weight:800; color:var(--danger);">심각 부족 — 4곳 (최우선 확충)</div>
+                                <div style="font-size:17px; color:#334155;"><strong>노곡면(5) · 하장면(6) · 미로면(10) · 가곡면(10)</strong></div>
+                                <div style="font-size:15.5px; font-weight:700; color:var(--text-dark);">Z-Score -0.85 ~ -0.78 · 평균의 15% 미만</div>
+                            </div>
+
+                            <div class="callout amber">
+                                <div style="font-size:19px; font-weight:800; color:#b45309;">평균 미만 부족 — 3곳</div>
+                                <div style="font-size:17px; color:#334155;"><strong>원덕읍(33) · 신기면(43) · 정라동(45)</strong></div>
+                                <div style="font-size:15.5px; font-weight:700; color:var(--text-dark);">임원항 · 환선굴 · 삼척항 관광 수요 대비 보강 필요</div>
+                            </div>
+
+                            <div class="callout green">
+                                <div style="font-size:19px; font-weight:800; color:var(--ok);">평균 이상 양호 — 5곳</div>
+                                <div style="font-size:17px; color:#334155;"><strong>도계(72) · 근덕(72) · 성내(103) · 남양(182) · 교동(243)</strong></div>
+                                <div style="font-size:15.5px; font-weight:700; color:var(--text-dark);">상위 2개 동(교동·남양동)이 전체의 51.6% 집중</div>
+                            </div>
+
+                            <div class="panel dark-panel" style="padding:16px 20px; font-size:16.5px; line-height:1.5;">
+                                <strong style="color:var(--accent-cyan);">정책 제언:</strong> 내륙 4개 면 <strong>공영 급속 우선 확충</strong> + 도심 밀집 구역 <strong>고장 선제 점검</strong> 병행
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="es-footer">
+                    <span>SamcheokEV — 한국환경공단 EV API (zcode=51, zscode=51230) 실측 진단</span>
+                    <span class="es-page">07 / 10</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 08: VERIFICATION & TROUBLESHOOTING (BRIEF) ==================== -->
+        <section class="slide" data-title="테스트 검증 & 주요 개선 요약"
+            data-notes="[1인 발표 · 약 25초] 개발 과정에서 품질 검증도 완료했습니다. JUnit 5와 MockMvc로 동기화, 4조건 검색, 통계 진단, 제보 권한 차단, 엑셀 역파싱까지 10개 통합 테스트를 100% 통과했고, 내장 Tomcat에서 12개 전체 페이지의 정상 응답을 확인했습니다. 또한 테스트 중 발견한 RestClient 초기화 오류, 실데이터 도로명 주소 동 누락과 철거 충전기 혼입, 도심 부족 오판정 이슈 세 가지를 원인 분석 후 모두 개선했습니다.">
+            <div class="es-slide dark">
+                <header class="es-header">
+                    <div>
+                        <div class="es-kicker"><span class="brand-dot"></span>07 · VERIFICATION &amp; IMPROVEMENTS</div>
+                        <h2 class="es-title">통합 테스트 검증 (10/10 PASS) 및 실데이터 개선 요약</h2>
+                        <p class="es-sub">자동화 테스트로 핵심 로직 무결성을 검증하고 실제 공공데이터 연동 중 발생한 오류 3건 해결</p>
+                    </div>
+                    <div class="es-tag">QA &amp; FIXES</div>
+                </header>
+                <div class="es-body">
+                    <div class="grid-2-narrow">
+                        <div class="panel reveal d1" style="justify-content:space-between;">
+                            <div class="panel-hd ok">자동화 검증 결과</div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div style="background:rgba(22,163,74,0.18); border:1px solid rgba(74,222,128,0.45); border-radius:10px; padding:22px; text-align:center;">
+                                    <div style="font-family:var(--font-mono); font-size:44px; font-weight:800; color:#86efac;">10 / 10</div>
+                                    <div style="font-size:16.5px; color:#dcfce7; margin-top:6px;">JUnit 5 + MockMvc PASS</div>
+                                </div>
+                                <div style="background:rgba(67,97,238,0.22); border:1px solid rgba(147,197,253,0.45); border-radius:10px; padding:22px; text-align:center;">
+                                    <div style="font-family:var(--font-mono); font-size:44px; font-weight:800; color:#93c5fd;">12 / 12</div>
+                                    <div style="font-size:16.5px; color:#dbeafe; margin-top:6px;">Tomcat HTTP 200 OK</div>
+                                </div>
+                            </div>
+                            <ul class="bullets" style="font-size:18px; gap:14px;">
+                                <li><strong>동기화 &amp; 검색:</strong> JSON 파싱·이력 적재·4조건 필터 검증</li>
+                                <li><strong>오픈소스 2종:</strong> Commons Math 수치·POI 4시트 역파싱 검증</li>
+                                <li><strong>보안·권한:</strong> BCrypt 로그인, 타인 제보 수정 차단, 관리자 전용 URL 방어</li>
+                            </ul>
+                        </div>
+
+                        <div class="panel reveal d2" style="justify-content:space-between;">
+                            <div class="panel-hd danger">실전 트러블슈팅 3건 (원인 → 해결)</div>
+
+                            <div style="background:rgba(10,13,20,0.72); border-left:5px solid var(--danger); border-radius:8px; padding:18px 22px;">
+                                <div style="font-size:19px; font-weight:800; color:#fca5a5;">1. RestClient 테스트 초기화 실패 (loopback IOException)</div>
+                                <div style="font-size:16.5px; color:#cbd5e1; margin-top:6px;">→ <span class="code">SimpleClientHttpRequestFactory</span> + 5s/10s 타임아웃으로 교체해 해결</div>
+                            </div>
+
+                            <div style="background:rgba(10,13,20,0.72); border-left:5px solid var(--warn); border-radius:8px; padding:18px 22px;">
+                                <div style="font-size:19px; font-weight:800; color:#fcd34d;">2. LIVE API 도로명 주소 동 누락 &amp; 철거 33대 혼입</div>
+                                <div style="font-size:16.5px; color:#cbd5e1; margin-top:6px;">→ <span class="code">delYn='Y'</span> 필터링 + 위·경도 기반 12개 읍면동 최단거리 3단계 매핑 적용</div>
+                            </div>
+
+                            <div style="background:rgba(10,13,20,0.72); border-left:5px solid var(--accent-blue); border-radius:8px; padding:18px 22px;">
+                                <div style="font-size:19px; font-weight:800; color:#a5b4fc;">3. 실데이터에서 도심(교동 243대) '부족' 오판정</div>
+                                <div style="font-size:16.5px; color:#cbd5e1; margin-top:6px;">→ 아파트 완속 비중 특성을 반영해 <strong>평균 충전기 수(μ) 중심</strong> 판정으로 정상화</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="es-footer">
+                    <span>SamcheokEV — 테스트 통과 및 실데이터 오류 개선 이력</span>
+                    <span class="es-page">08 / 10</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 09: LIVE DEMO ROADMAP (1-PERSON) ==================== -->
+        <section class="slide" data-title="직접 시연 시작 — 5단계 시연 순서"
+            data-notes="[1인 발표 · 시연 진입 20초] 여기까지 전체 개요와 핵심 설계를 간단히 설명드렸습니다. 이제부터는 실제 실행 중인 SamcheokEV 웹 화면으로 전환해서, 아래 5단계 순서대로 직접 조작하며 각 기능의 세부 동작과 구현 포인트를 부가 설명드리겠습니다. (브라우저 http://localhost:8080 창으로 화면 전환)">
+            <div class="es-slide">
+                <header class="es-header">
+                    <div>
+                        <div class="es-kicker"><span class="brand-dot"></span>08 · LIVE DEMONSTRATION</div>
+                        <h2 class="es-title">직접 시연 및 화면별 부가 설명 (localhost:8080)</h2>
+                        <p class="es-sub">지금부터 실제 웹 서비스를 5단계로 직접 시연하며 세부 동작을 상세히 보여드리겠습니다</p>
+                    </div>
+                    <div class="es-tag" style="background:var(--accent-blue);">LIVE DEMO START</div>
+                </header>
+                <div class="es-body">
+                    <div class="grid-5 reveal d1" style="flex:1;">
+                        <div class="panel white" style="padding:0; overflow:hidden; border:2px solid var(--bg-dark);">
+                            <div style="background:var(--bg-dark); color:#fff; padding:18px 14px; text-align:center;">
+                                <div style="font-family:var(--font-mono); font-size:14px; color:var(--accent-cyan);">STEP 01</div>
+                                <div style="font-size:21px; font-weight:800; margin-top:4px;">LIVE API 동기화</div>
+                            </div>
+                            <div style="padding:20px 18px; display:flex; flex-direction:column; gap:12px;">
+                                <div style="text-align:center;"><span class="code">/auth/login → /sync</span></div>
+                                <ul class="bullets" style="font-size:16.5px; gap:10px;">
+                                    <li>관리자 로그인</li>
+                                    <li><strong>[현황 동기화 실행]</strong></li>
+                                    <li>829건 → 199개소/796대 적재 &amp; 이력 확인</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="padding:0; overflow:hidden; border:2px solid var(--accent-blue);">
+                            <div style="background:var(--accent-blue); color:#fff; padding:18px 14px; text-align:center;">
+                                <div style="font-family:var(--font-mono); font-size:14px; color:#dbeafe;">STEP 02</div>
+                                <div style="font-size:21px; font-weight:800; margin-top:4px;">검색 &amp; 카카오맵</div>
+                            </div>
+                            <div style="padding:20px 18px; display:flex; flex-direction:column; gap:12px;">
+                                <div style="text-align:center;"><span class="code">/stations → /{id}</span></div>
+                                <ul class="bullets" style="font-size:16.5px; gap:10px;">
+                                    <li>4조건 복합 필터링</li>
+                                    <li><strong>[상세·지도]</strong> 클릭</li>
+                                    <li>카카오맵 v2 마커 &amp; 충전기 상태 이력</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="padding:0; overflow:hidden; border:2px solid #0284c7;">
+                            <div style="background:#0284c7; color:#fff; padding:18px 14px; text-align:center;">
+                                <div style="font-family:var(--font-mono); font-size:14px; color:#e0f2fe;">STEP 03</div>
+                                <div style="font-size:21px; font-weight:800; margin-top:4px;">통계 진단 &amp; 엑셀</div>
+                            </div>
+                            <div style="padding:20px 18px; display:flex; flex-direction:column; gap:12px;">
+                                <div style="text-align:center;"><span class="code">/diagnosis → /excel</span></div>
+                                <ul class="bullets" style="font-size:16.5px; gap:10px;">
+                                    <li>12개 읍면동 Z-Score</li>
+                                    <li>운영기관 점유율</li>
+                                    <li><strong>4시트 .xlsx</strong> 다운로드 후 직접 열기</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="padding:0; overflow:hidden; border:2px solid #d97706;">
+                            <div style="background:#d97706; color:#fff; padding:18px 14px; text-align:center;">
+                                <div style="font-family:var(--font-mono); font-size:14px; color:#fef3c7;">STEP 04</div>
+                                <div style="font-size:21px; font-weight:800; margin-top:4px;">제보 CRUD &amp; 권한</div>
+                            </div>
+                            <div style="padding:20px 18px; display:flex; flex-direction:column; gap:12px;">
+                                <div style="text-align:center;"><span class="code">/reports → /{id}</span></div>
+                                <ul class="bullets" style="font-size:16.5px; gap:10px;">
+                                    <li><span class="code">member1</span> 제보 등록·수정</li>
+                                    <li>타인 글 수정 차단 확인</li>
+                                    <li><span class="code">admin</span> 처리완료 + 답변</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="panel white" style="padding:0; overflow:hidden; border:2px solid var(--ok);">
+                            <div style="background:var(--ok); color:#fff; padding:18px 14px; text-align:center;">
+                                <div style="font-family:var(--font-mono); font-size:14px; color:#dcfce7;">STEP 05</div>
+                                <div style="font-size:21px; font-weight:800; margin-top:4px;">대시보드 반영</div>
+                            </div>
+                            <div style="padding:20px 18px; display:flex; flex-direction:column; gap:12px;">
+                                <div style="text-align:center;"><span class="code">GET /</span></div>
+                                <ul class="bullets" style="font-size:16.5px; gap:10px;">
+                                    <li>동기화 결과 수치 반영</li>
+                                    <li>미처리 제보 건수 차감</li>
+                                    <li>전체 흐름 통합 확인</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel dark-panel reveal d2" style="flex-direction:row; justify-content:space-between; align-items:center; padding:20px 28px;">
+                        <div>
+                            <div style="font-family:var(--font-mono); font-size:13.5px; color:var(--accent-cyan); font-weight:700; margin-bottom:4px;">DEMO SERVER URL &amp; ACCOUNTS</div>
+                            <div style="font-family:var(--font-mono); font-size:20px; font-weight:700;">http://localhost:8080</div>
+                        </div>
+                        <div style="text-align:right; font-size:17px; color:#cbd5e1;">
+                            관리자: <strong style="color:#fff;">admin / admin1234</strong> &nbsp;&nbsp;|&nbsp;&nbsp; 일반 회원: <strong style="color:#fff;">member1 / user1234</strong>
+                        </div>
+                    </div>
+                </div>
+                <footer class="es-footer">
+                    <span>SamcheokEV — 시연 완료 후 다음 슬라이드(마무리 &amp; Q&amp;A)로 이동</span>
+                    <span class="es-page">09 / 10</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ==================== SLIDE 10: CONCLUSION & Q&A (ELECTRIC STUDIO SPLIT) ==================== -->
+        <section class="slide" data-title="기대 효과 및 Q&A"
+            data-notes="[1인 발표 · 시연 후 마무리 25초] 방금 직접 시연으로 보여드린 것처럼, SamcheokEV는 시민과 관광객에게는 실시간 충전소 검색·카카오맵 위치 확인·간편 제보 창구를 제공하고, 삼척시와 운영기관에는 데이터 기반 확충 우선순위와 선제적 고장 점검 근거를 제공합니다. 향후에는 주기적 자동 동기화와 전체 충전소 지도 클러스터링으로 확장할 수 있습니다. 이상으로 발표와 시연을 모두 마치겠습니다. 궁금하신 점 질문해 주시면 답변드리겠습니다. 감사합니다!">
+            <div class="split-cover" style="grid-template-rows: 540px 540px;">
+                <div class="cover-top" style="padding:56px 104px 44px 112px;">
+                    <div class="cover-chrome reveal d1">
+                        <div><span class="brand-dot" style="margin-right:10px;"></span>CONCLUSION &amp; IMPACT</div>
+                        <div style="color:var(--text-muted);">SAMCHEOK EV · 4-MEMBER TEAM</div>
+                    </div>
+                    <h2 class="reveal d2" style="font-size:48px; font-weight:800; letter-spacing:-0.03em; margin:16px 0 24px;">기대 효과 및 향후 확장 방향</h2>
+                    <div class="grid-3 reveal d3">
+                        <div class="panel accent-top" style="padding:24px;">
+                            <div style="font-size:22px; font-weight:800; color:var(--accent-blue);">삼척 시민 · 관광객</div>
+                            <p style="font-size:18px; color:var(--text-body); line-height:1.58;">4조건 복합 검색과 <strong>카카오맵 위치 확인</strong>, 실시간 상태 조회로 충전 헛걸음 감소 및 즉시 불편 제보</p>
+                        </div>
+                        <div class="panel accent-top" style="padding:24px;">
+                            <div style="font-size:22px; font-weight:800; color:var(--accent-blue);">삼척시 · 운영기관</div>
+                            <p style="font-size:18px; color:var(--text-body); line-height:1.58;">12개 읍면동 <strong>Z-Score 부족 진단</strong>과 4시트 엑셀 리포트로 신규 충전소 우선 입지 및 선제적 점검 지원</p>
+                        </div>
+                        <div class="panel accent-top" style="padding:24px;">
+                            <div style="font-size:22px; font-weight:800; color:var(--accent-blue);">향후 확장성</div>
+                            <p style="font-size:18px; color:var(--text-body); line-height:1.58;">Spring <span class="code">@Scheduled</span> 주기 자동 동기화, 전체 충전소 지도 클러스터링 및 REST API 모바일 연계</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="cover-bottom" style="justify-content:center; align-items:center; text-align:center; gap:20px;">
+                    <div class="reveal d3" style="font-family:var(--font-mono); font-size:18px; letter-spacing:0.14em; color:var(--accent-cyan); font-weight:700;">THANK YOU FOR LISTENING</div>
+                    <div class="reveal d4" style="font-size:74px; font-weight:800; letter-spacing:-0.03em;">경청해 주셔서 감사합니다 · Q &amp; A</div>
+                    <div class="reveal d4" style="font-size:21px; color:#cbd5e1;">SamcheokEV — 삼척 전기차 충전 인프라 현황 진단과 불편 제보 시스템</div>
+                    <div style="position:absolute; left:112px; right:104px; bottom:32px; display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:14.5px; color:rgba(255,255,255,0.68);">
+                        <span>단축키: ←/→ 이동 · N 대본 · E 텍스트편집 · G 목차 · F 전체화면 · Ctrl+P PDF</span>
+                        <span style="color:var(--accent-cyan); font-weight:700;">10 / 10</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Presenter Navigation Chrome (Outside 1920x1080 Stage) -->
+<nav class="deck-controls" aria-label="슬라이드 제어">
+    <button id="btnPrev" title="이전 슬라이드 (←)">◀</button>
+    <select id="slideSelect" aria-label="슬라이드 선택"></select>
+    <button id="btnNext" title="다음 슬라이드 (→)">▶</button>
+    <button id="btnNotes" title="발표자 대본 토글 (N)">대본(N)</button>
+    <button id="btnOverview" title="전체 목차 (G)">목차(G)</button>
+    <button id="btnFull" title="전체화면 (F)">전체화면(F)</button>
+    <button id="btnPrint" title="PDF 저장 (Ctrl+P)">PDF</button>
+</nav>
+
+<aside class="notes-drawer" id="notesDrawer" aria-label="발표자 대본">
+    <h4 id="notesTitle">발표자 대본</h4>
+    <div id="notesBody"></div>
+</aside>
+
+<div class="overview-modal" id="overviewModal" role="dialog" aria-label="전체 슬라이드 목차">
+    <div style="display:flex; justify-content:space-between; align-items:center; color:#ffffff;">
+        <h2 style="font-size:26px;">SamcheokEV 전체 슬라이드 목차 (클릭하여 이동 · ESC 닫기)</h2>
+        <button id="btnCloseOverview" style="background:var(--accent-blue); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-weight:700; cursor:pointer;">닫기</button>
+    </div>
+    <div class="ov-grid" id="ovGrid"></div>
+</div>
+
+<script>
+    /* ===========================================
+       SLIDE PRESENTATION CONTROLLER
+       Fixed 1920x1080 scaling + Keyboard/Wheel/Touch
+       =========================================== */
+    class SlidePresentation {
+        constructor() {
+            this.slides = Array.from(document.querySelectorAll('.slide'));
+            this.stage = document.getElementById('deckStage');
+            this.progressBar = document.getElementById('progressBar');
+            this.select = document.getElementById('slideSelect');
+            this.notesDrawer = document.getElementById('notesDrawer');
+            this.notesTitle = document.getElementById('notesTitle');
+            this.notesBody = document.getElementById('notesBody');
+            this.overviewModal = document.getElementById('overviewModal');
+            this.ovGrid = document.getElementById('ovGrid');
+            this.currentSlide = 0;
+            this.wheelLock = false;
+
+            this.setupStageScale();
+            this.buildNavigationUI();
+            this.renderLiveChart();
+            this.setupKeyboardNav();
+            this.setupWheelAndTouchNav();
+
+            const match = location.hash.match(/#slide-(\d+)/);
+            const initial = match ? Math.max(0, Math.min(this.slides.length - 1, Number(match[1]) - 1)) : 0;
+            this.showSlide(initial);
+        }
+
+        setupStageScale() {
+            const scale = () => {
+                const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+                const x = (window.innerWidth - 1920 * factor) / 2;
+                const y = (window.innerHeight - 1080 * factor) / 2;
+                this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+            };
+            scale();
+            window.addEventListener('resize', scale);
+        }
+
+        buildNavigationUI() {
+            this.select.innerHTML = '';
+            this.ovGrid.innerHTML = '';
+            this.slides.forEach((slide, i) => {
+                const num = String(i + 1).padStart(2, '0');
+                const title = slide.dataset.title || `Slide ${num}`;
+
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = `${num}. ${title}`;
+                this.select.appendChild(opt);
+
+                const card = document.createElement('div');
+                card.className = 'ov-card';
+                card.innerHTML = `<div style="font-family:var(--font-mono); font-size:13px; color:#38bdf8; font-weight:700;">SLIDE ${num}</div>
+                                  <div style="font-size:16.5px; font-weight:700; margin-top:6px;">${title}</div>`;
+                card.addEventListener('click', () => { this.showSlide(i); this.toggleOverview(false); });
+                this.ovGrid.appendChild(card);
+            });
+
+            document.getElementById('btnPrev').addEventListener('click', () => this.showSlide(this.currentSlide - 1));
+            document.getElementById('btnNext').addEventListener('click', () => this.showSlide(this.currentSlide + 1));
+            this.select.addEventListener('change', (e) => this.showSlide(Number(e.target.value)));
+            document.getElementById('btnNotes').addEventListener('click', () => this.notesDrawer.classList.toggle('open'));
+            document.getElementById('btnOverview').addEventListener('click', () => this.toggleOverview());
+            document.getElementById('btnCloseOverview').addEventListener('click', () => this.toggleOverview(false));
+            document.getElementById('btnFull').addEventListener('click', () => this.toggleFullscreen());
+            document.getElementById('btnPrint').addEventListener('click', () => window.print());
+        }
+
+        showSlide(index) {
+            this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
+            this.slides.forEach((slide, i) => {
+                const isCurrent = i === this.currentSlide;
+                slide.classList.toggle('active', isCurrent);
+                slide.classList.toggle('visible', isCurrent);
+            });
+            this.select.value = this.currentSlide;
+            this.progressBar.style.width = `${((this.currentSlide + 1) / this.slides.length) * 100}%`;
+            const cur = this.slides[this.currentSlide];
+            this.notesTitle.textContent = `SLIDE ${String(this.currentSlide + 1).padStart(2, '0')} 발표자 대본 — ${cur.dataset.title || ''}`;
+            this.notesBody.textContent = cur.dataset.notes || '';
+            Array.from(this.ovGrid.children).forEach((el, i) => el.classList.toggle('current', i === this.currentSlide));
+            history.replaceState(null, '', `#slide-${this.currentSlide + 1}`);
+        }
+
+        toggleOverview(force) {
+            if (typeof force === 'boolean') this.overviewModal.classList.toggle('open', force);
+            else this.overviewModal.classList.toggle('open');
+        }
+
+        toggleFullscreen() {
+            if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+            else document.exitFullscreen().catch(() => {});
+        }
+
+        setupKeyboardNav() {
+            document.addEventListener('keydown', (e) => {
+                if (e.target && e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') return;
+                if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                    e.preventDefault();
+                    this.showSlide(this.currentSlide + 1);
+                } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                    e.preventDefault();
+                    this.showSlide(this.currentSlide - 1);
+                } else if (e.key === 'Home') {
+                    this.showSlide(0);
+                } else if (e.key === 'End') {
+                    this.showSlide(this.slides.length - 1);
+                } else if (e.key.toLowerCase() === 'n') {
+                    this.notesDrawer.classList.toggle('open');
+                } else if (e.key.toLowerCase() === 'g') {
+                    this.toggleOverview();
+                } else if (e.key.toLowerCase() === 'f') {
+                    this.toggleFullscreen();
+                } else if (e.key === 'Escape') {
+                    this.toggleOverview(false);
+                    this.notesDrawer.classList.remove('open');
+                }
+            });
+        }
+
+        setupWheelAndTouchNav() {
+            window.addEventListener('wheel', (e) => {
+                if (this.notesDrawer.classList.contains('open') || this.overviewModal.classList.contains('open')) return;
+                if (this.wheelLock || Math.abs(e.deltaY) < 25) return;
+                this.wheelLock = true;
+                if (e.deltaY > 0) this.showSlide(this.currentSlide + 1);
+                else this.showSlide(this.currentSlide - 1);
+                setTimeout(() => { this.wheelLock = false; }, 450);
+            }, { passive: true });
+
+            let touchStartX = 0;
+            window.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+            window.addEventListener('touchend', (e) => {
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                if (Math.abs(dx) > 50) {
+                    if (dx < 0) this.showSlide(this.currentSlide + 1);
+                    else this.showSlide(this.currentSlide - 1);
+                }
+            }, { passive: true });
+        }
+
+        renderLiveChart() {
+            const data = [
+                { name: '노곡면', total: 5,   fast: 4,  z: -0.85, grade: '심각 부족', color: '#dc2626' },
+                { name: '하장면', total: 6,   fast: 4,  z: -0.84, grade: '심각 부족', color: '#dc2626' },
+                { name: '미로면', total: 10,  fast: 8,  z: -0.78, grade: '심각 부족', color: '#dc2626' },
+                { name: '가곡면', total: 10,  fast: 9,  z: -0.78, grade: '심각 부족', color: '#dc2626' },
+                { name: '원덕읍', total: 33,  fast: 23, z: -0.48, grade: '평균 미만', color: '#d97706' },
+                { name: '신기면', total: 43,  fast: 12, z: -0.34, grade: '평균 미만', color: '#d97706' },
+                { name: '정라동', total: 45,  fast: 12, z: -0.32, grade: '평균 미만', color: '#d97706' },
+                { name: '도계읍', total: 72,  fast: 14, z:  0.04, grade: '양호',     color: '#4361ee' },
+                { name: '근덕면', total: 72,  fast: 24, z:  0.04, grade: '양호',     color: '#4361ee' },
+                { name: '성내동', total: 103, fast: 29, z:  0.46, grade: '양호',     color: '#4361ee' },
+                { name: '남양동', total: 182, fast: 31, z:  1.51, grade: '양호',     color: '#3046c5' },
+                { name: '교동',   total: 243, fast: 35, z:  2.33, grade: '양호',     color: '#1d2f99' }
+            ];
+            const host = document.getElementById('liveChartBars');
+            const tooltip = document.getElementById('barTooltip');
+            const maxVal = 260;
+            const plotPx = 390;
+            host.innerHTML = '';
+
+            data.forEach((r) => {
+                const item = document.createElement('div');
+                item.className = 'bar-item';
+                const barPx = Math.max(10, Math.round((r.total / maxVal) * plotPx));
+                const fastPct = r.total > 0 ? (r.fast / r.total) * 100 : 0;
+                item.innerHTML = `
+                    <div class="bar-num" style="color:${r.color};">${r.total}</div>
+                    <div class="bar-body" style="height:${barPx}px; background:${r.color};">
+                        <div class="bar-fast-cap" style="height:${fastPct}%;"></div>
+                    </div>
+                    <div class="bar-lbl">${r.name}</div>
+                `;
+                item.addEventListener('mousemove', (e) => {
+                    tooltip.style.display = 'block';
+                    tooltip.style.left = (e.clientX + 16) + 'px';
+                    tooltip.style.top = (e.clientY - 24) + 'px';
+                    tooltip.innerHTML = `<strong>${r.name}</strong> (${r.grade})<br>총 충전기: <strong>${r.total}대</strong> (급속 ${r.fast} / 완속 ${r.total - r.fast})<br>Z-Score: <strong>${r.z > 0 ? '+' : ''}${r.z}</strong>`;
+                });
+                item.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+                host.appendChild(item);
+            });
+        }
+    }
+
+    /* ===========================================
+       INLINE TEXT EDITOR (OFFICIAL frontend-slides)
+       Hotzone 400ms JS hover + E key + localStorage + Ctrl+S export
+       =========================================== */
+    class InlineEditor {
+        constructor() {
+            this.storageKey = 'samcheok_ev_solo_demo_edits_v2';
+            this.isActive = false;
+            this.toggleBtn = document.getElementById('editToggle');
+            this.banner = document.getElementById('editBanner');
+            this.editableSelector = '.slide h1, .slide h2, .slide p, .slide li, .slide .cover-h2, .slide .cover-metric-val, .slide .cover-metric-lbl, .slide .es-tag';
+            this.restoreEdits();
+            this.bindControls();
+        }
+
+        getEditableNodes() {
+            return Array.from(document.querySelectorAll(this.editableSelector));
+        }
+
+        toggleEditMode(force) {
+            this.isActive = typeof force === 'boolean' ? force : !this.isActive;
+            document.body.classList.toggle('editing-active', this.isActive);
+            this.toggleBtn.classList.toggle('active', this.isActive);
+            this.toggleBtn.classList.toggle('show', this.isActive);
+            this.banner.classList.toggle('show', this.isActive);
+            this.toggleBtn.textContent = this.isActive ? '✅ 편집 종료 (E)' : '✏️ 편집 (E)';
+
+            this.getEditableNodes().forEach((el, idx) => {
+                el.dataset.editId = `node_${idx}`;
+                el.setAttribute('contenteditable', this.isActive ? 'true' : 'false');
+                if (this.isActive && !el.dataset.boundEdit) {
+                    el.dataset.boundEdit = '1';
+                    el.addEventListener('input', () => this.saveEdits());
+                }
+            });
+        }
+
+        saveEdits() {
+            const payload = {};
+            this.getEditableNodes().forEach((el, idx) => {
+                payload[`node_${idx}`] = el.innerHTML;
+            });
+            try { localStorage.setItem(this.storageKey, JSON.stringify(payload)); } catch (e) {}
+        }
+
+        restoreEdits() {
+            try {
+                const raw = localStorage.getItem(this.storageKey);
+                if (!raw) return;
+                const payload = JSON.parse(raw);
+                this.getEditableNodes().forEach((el, idx) => {
+                    if (payload[`node_${idx}`] !== undefined) {
+                        el.innerHTML = payload[`node_${idx}`];
+                    }
+                });
+            } catch (e) {}
+        }
+
+        exportHtmlFile() {
+            const wasActive = this.isActive;
+            if (wasActive) this.toggleEditMode(false);
+            const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'SamcheokEV_ElectricStudio_Slides.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            if (wasActive) this.toggleEditMode(true);
+        }
+
+        bindControls() {
+            const hotzone = document.querySelector('.edit-hotzone');
+            let hideTimeout = null;
+
+            this.toggleBtn.addEventListener('click', () => this.toggleEditMode());
+            hotzone.addEventListener('click', () => this.toggleEditMode());
+            hotzone.addEventListener('mouseenter', () => {
+                clearTimeout(hideTimeout);
+                this.toggleBtn.classList.add('show');
+            });
+            hotzone.addEventListener('mouseleave', () => {
+                hideTimeout = setTimeout(() => { if (!this.isActive) this.toggleBtn.classList.remove('show'); }, 400);
+            });
+            this.toggleBtn.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
+            this.toggleBtn.addEventListener('mouseleave', () => {
+                hideTimeout = setTimeout(() => { if (!this.isActive) this.toggleBtn.classList.remove('show'); }, 400);
+            });
+
+            document.getElementById('btnExportHtml').addEventListener('click', () => this.exportHtmlFile());
+            document.getElementById('btnResetEdits').addEventListener('click', () => {
+                localStorage.removeItem(this.storageKey);
+                location.reload();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if ((e.key === 'e' || e.key === 'E') && !(e.target && e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true')) {
+                    e.preventDefault();
+                    this.toggleEditMode();
+                } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && this.isActive) {
+                    e.preventDefault();
+                    this.saveEdits();
+                    this.exportHtmlFile();
+                }
+            });
+        }
+    }
+
+    new SlidePresentation();
+    const editor = new InlineEditor();
+</script>
+</body>
+</html>

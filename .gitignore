@@ -1,0 +1,20 @@
+# Build outputs
+target/
+*.war
+*.jar
+
+# IDE files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Local secrets (개인 API 키/DB 비밀번호는 별도 로컬 설정 권장)
+src/main/resources/application-local.properties
